@@ -4,7 +4,7 @@ window.GamesSchedule = (() => {
  const tabs=[['current','График 2026'],['archive','Архив 2020–2025'],['special','Стримы и тематические']];
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const link=u=>{try{const p=new URL(u);return ['https:','http:'].includes(p.protocol)?p.href:''}catch{return ''}};
- let rows=[], tab='current', query='', scoreMin='', scoreMax='', status='loading', error='';
+ let rows=[], tab='current', query='', scoreMin='', scoreMax='', dateOrder='asc', status='loading', error='';
  const root=()=>document.getElementById('games-schedule-root');
  const months=['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
  const monthIndex={'январь':0,'февраль':1,'март':2,'апрель':3,'май':4,'июнь':5,'июль':6,'август':7,'сентябрь':8,'октябрь':9,'ноябрь':10,'декабрь':11};
@@ -35,7 +35,7 @@ window.GamesSchedule = (() => {
  }
  function groupedRows(items){
   const enriched=items.map((row,index)=>({row,index,info:dateInfo(row.date)}));
-  enriched.sort((a,b)=>(a.info?.date.getTime()??Infinity)-(b.info?.date.getTime()??Infinity)||a.index-b.index);
+  enriched.sort((a,b)=>{if(!a.info||!b.info)return a.info?-1:b.info?1:a.index-b.index;return (dateOrder==='desc'?-1:1)*(a.info.date.getTime()-b.info.date.getTime())||a.index-b.index;});
   let lastKey='',html='';
   enriched.forEach(({row,info})=>{
    const group=info?(info.monthOnly
@@ -54,11 +54,12 @@ window.GamesSchedule = (() => {
  function render(){
   const el=root();if(!el)return;
   const filtered=rows.filter(r=>r.group===tab&&scoreMatches(r)&&[r.date,r.name,r.rating,r.score,r.secretTheme,r.annotation].some(v=>String(v||'').toLowerCase().includes(query.toLowerCase())));
-  el.innerHTML='<div class="games-controls"><div class="games-tabs" role="tablist">'+tabs.map(([id,name])=>'<button type="button" role="tab" aria-selected="'+(id===tab)+'" data-games-tab="'+id+'">'+name+'</button>').join('')+'</div><input id="games-search" type="search" placeholder="Поиск по названию, номеру, дате" aria-label="Поиск игр" value="'+esc(query)+'"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px"><span>Средний балл (Москва)</span><input id="games-score-min" type="number" min="0" step="any" placeholder="От" aria-label="Средний балл от" value="'+esc(scoreMin)+'" style="width:100px"><input id="games-score-max" type="number" min="0" step="any" placeholder="До" aria-label="Средний балл до" value="'+esc(scoreMax)+'" style="width:100px"><button type="button" class="btn ghost small" id="games-score-reset">Сбросить</button></div></div>'+
+  el.innerHTML='<div class="games-controls"><div class="games-tabs" role="tablist">'+tabs.map(([id,name])=>'<button type="button" role="tab" aria-selected="'+(id===tab)+'" data-games-tab="'+id+'">'+name+'</button>').join('')+'</div><input id="games-search" type="search" placeholder="Поиск по названию, номеру, дате" aria-label="Поиск игр" value="'+esc(query)+'"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px"><span>Средний балл (Москва)</span><input id="games-score-min" type="number" min="0" step="any" placeholder="От" aria-label="Средний балл от" value="'+esc(scoreMin)+'" style="width:100px"><input id="games-score-max" type="number" min="0" step="any" placeholder="До" aria-label="Средний балл до" value="'+esc(scoreMax)+'" style="width:100px"><button type="button" class="btn ghost small" id="games-score-reset">Сбросить</button><label for="games-date-order" style="margin-left:8px">По дате</label><select id="games-date-order" aria-label="Порядок игр по дате" style="padding:8px;border-radius:8px;background:var(--bg);color:var(--fg);border:1px solid currentColor"><option value="asc" '+(dateOrder==='asc'?'selected':'')+'>От старых к новым</option><option value="desc" '+(dateOrder==='desc'?'selected':'')+'>От новых к старым</option></select></div></div>'+
    (status==='loading'?'<p class="games-message">Загружаю расписание…</p>':status==='error'?'<div class="games-message">Автоматическая загрузка пока не настроена. '+esc(error)+' <a href="'+SOURCE+'" target="_blank" rel="noopener noreferrer">Открыть исходную таблицу</a> (потребуется доступ).</div>':
    '<p class="games-count">Найдено игр: '+filtered.length+'</p><div class="games-table-wrap"><table class="games-table"><thead><tr><th>Дата</th><th>Игра</th><th>Рейтинг</th><th>Секретная тема / Раунд с фишечкой</th><th>Средний балл (Москва)</th><th>Гайдлайн</th></tr></thead><tbody>'+groupedRows(filtered)+'</tbody></table></div>'+(filtered.length?'':'<p class="games-message">По этому запросу игр нет.</p>'));
   el.querySelectorAll('[data-games-tab]').forEach(b=>b.addEventListener('click',()=>{tab=b.dataset.gamesTab;render()}));
   for(const id of ['games-score-min','games-score-max']){const field=el.querySelector('#'+id);field?.addEventListener('input',e=>{if(id==='games-score-min')scoreMin=e.target.value;else scoreMax=e.target.value;render();root()?.querySelector('#'+id)?.focus()});}
+  el.querySelector('#games-date-order')?.addEventListener('change',e=>{dateOrder=e.target.value;render()});
   el.querySelector('#games-score-reset')?.addEventListener('click',()=>{scoreMin='';scoreMax='';render()});
   const input=el.querySelector('#games-search');if(input){input.addEventListener('input',e=>{query=e.target.value;const pos=e.target.selectionStart;render();const next=root()?.querySelector('#games-search');if(next){next.focus();next.setSelectionRange(pos,pos)}})}
  }
