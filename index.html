@@ -1081,7 +1081,7 @@ html.toc-lock{overflow:hidden}
   }
   function viewSection(id) {
     const s = TR.byId.get(id);
-    if (s && !s.parent && s.num === '04') return '<div class="page">' + topbar('sections', 'Раздел 04') + '<div class="g-head"><span class="eyebrow" style="color:var(--pink)">Раздел 04</span><h1 class="display sm">Игры</h1><p class="lede">Расписание, архив, стримы и тематические игры.</p></div><div id="games-schedule-root"></div></div>';
+    if (s && !s.parent && s.num === '04') return '<div class="page">' + topbar('sections', 'Раздел 04') + '<div class="g-head"><span class="eyebrow" style="color:var(--pink)">Раздел 04</span><h1 class="display sm">Игры</h1><p class="lede">Расписание и подбор игровых форматов.</p></div><div class="btn-row" style="margin-bottom:20px"><button type="button" class="btn" id="games-open-schedule">Расписание игр</button><button type="button" class="btn ghost" id="games-open-picker">Что сыграть?</button></div><div id="games-panel"><div id="games-schedule-root"></div></div></div>';
     const ed = editorMode();
     if (!s || (!ed && !s.total)) return notFound('Раздел не найден', 'Возможно, его переименовали или перенесли.');
     const isTop = !s.parent;
@@ -2075,7 +2075,20 @@ html.toc-lock{overflow:hidden}
     $('#main').innerHTML = html;
     $('#readbar').hidden = r.view !== 'guide';
     afterRender();
-    if (window.GamesSchedule) window.GamesSchedule.mount();
+    const scheduleBtn = $('#games-open-schedule'), pickerBtn = $('#games-open-picker');
+    if (scheduleBtn && pickerBtn) {
+      const openGamesPanel = picker => {
+        scheduleBtn.className = picker ? 'btn ghost' : 'btn';
+        pickerBtn.className = picker ? 'btn' : 'btn ghost';
+        scheduleBtn.setAttribute('aria-pressed', String(!picker));
+        pickerBtn.setAttribute('aria-pressed', String(picker));
+        $('#games-panel').innerHTML = picker ? '<div id="game-picker-root"></div>' : '<div id="games-schedule-root"></div>';
+        if (picker) window.GamePicker?.mount(); else window.GamesSchedule?.mount();
+      };
+      scheduleBtn.onclick = () => openGamesPanel(false);
+      pickerBtn.onclick = () => openGamesPanel(true);
+      openGamesPanel(false);
+    } else if (window.GamesSchedule) window.GamesSchedule.mount();
   }
   function afterRender() {
     const r = state.route;
@@ -2661,5 +2674,6 @@ html.toc-lock{overflow:hidden}
 })();
 </script>
 <script src="games-schedule.js"></script>
+<script src="game-picker.js"></script>
 </body>
 </html>
