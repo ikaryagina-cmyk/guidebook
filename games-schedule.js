@@ -70,7 +70,7 @@ window.GamesSchedule = (() => {
    if(!response.ok)throw new Error('HTTP '+response.status);
    const data=await response.json();
    if(!Array.isArray(data.rows))throw new Error('Неверный формат расписания');
-   rows=data.rows;status='ready';error='';
+   rows=data.rows.map(r=>{if(r.group!=='current')return r;const score=String(r.score??'').trim(),theme=String(r.secretTheme??'').trim();if(score&&numericScore(score)===null)return {...r,secretTheme:score,score:numericScore(theme)!==null?theme:''};if(theme&&numericScore(theme)===null&&/^(да|нет|базовая аудитория)$/i.test(theme))return {...r,secretTheme:''};return r});status='ready';error='';
   }catch(e){
    status='error';
    error='Публичная выгрузка ещё не создана. '+e.message;
