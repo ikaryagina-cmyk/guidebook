@@ -23,6 +23,8 @@ for item in data["rows"]:
     if not isinstance(item, dict) or item.get("group") not in ("current", "archive", "special"):
         raise RuntimeError("Invalid row")
     rows.append({key: str(item.get(key) or "") for key in allowed})
+if not any(row["group"] == "current" and re.fullmatch(r"\d+(?:[.,]\d+)?", row["score"]) for row in rows):
+    raise RuntimeError("No numeric scores for current games: refusing to overwrite the guidebook")
 out = {"updatedAt": data.get("updatedAt"), "rows": rows}
 Path("games-schedule-data.json").write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
 print("Validated", len(rows), "rows")
